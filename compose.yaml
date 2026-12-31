@@ -13,7 +13,7 @@ services:
   hive:
     <<: *limits
     build: .
-    image: hive-local:password
+    image: hive-local:phase2
     user: "21787:21787"
     environment:
       HIVE_MODE: production

@@ -18,6 +18,7 @@
         sans-serif;
     }
     aside {
+      overflow-y:auto;
       background: #101928;
       color: #fff;
       width: 224px;
@@ -322,6 +323,8 @@
     .error {
       color: #bd493d;
     }
+    nav {flex-shrink:0}
+    @media (max-height:810px) {nav button {padding:8px} .brand{margin-bottom:20px}}
     @media (max-width: 1050px) {
       .metrics {
         grid-template-columns: repeat(2, 1fr);
@@ -418,6 +421,8 @@
       "Lịch sử",
       "Báo cáo ngày",
       "Cấu hình",
+      "Dự án quốc tế",
+      "Hàng đợi",
     ];
     const paths = [
       "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
@@ -432,6 +437,8 @@
       "M8 5v14m8-14v14",
       "M5 18 18 5M6 5h12v12",
       "M18 5 5 18M5 6v12h12",
+      "M12 2a10 10 0 1 1 0 20 10 10 0 1 1 0-20M2 12h20M12 2q-9 10 0 20 9-10 0-20",
+      "M4 5h2m4 0h10M4 12h2m4 0h10M4 19h2m4 0h10",
     ];
     const icon = (i) =>
       `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="${paths[i]}"/></svg>`;
@@ -448,7 +455,7 @@
     const button = (i, s) =>
       `<button class="link" onclick="go(${i})">${s} →</button>`;
     function avatar(a) {
-      return `<span class="avatar" style="background:${["#e1ecff", "#efdcff", "#d3f6e9", "#fff2c7", "#ffe2e5", "#daf0fa", "#fbe5d4", "#e5eaf4"][Object.keys(D.roles).indexOf(a.split(" ")[0])]}">${icon(1)}</span>`;
+      return `<span class="avatar" style="background:${["#e1ecff", "#efdcff", "#d3f6e9", "#fff2c7", "#ffe2e5", "#daf0fa", "#fbe5d4", "#e5eaf4"][Object.keys(D.roles).indexOf(a.split(" ")[0]) % 8]}">${icon(1)}</span>`;
     }
     const secured = {{AUTH}};
     async function request(path, options) {
@@ -518,7 +525,7 @@
             "Cơ hội",
             D.jobs.length,
             2,
-            D.jobs.filter((j) => j.draft).length + " thư nháp",
+            D.jobs.filter((j) => !j.blocked).length + " tin qua lọc sơ bộ",
           ],
         ]
           .map(
@@ -529,6 +536,49 @@
         "</div>"
       );
     }
+    function goal() {
+      const ratio = Math.min(100, 100*D.received/D.target);
+      return `<section class="card section">
+        <div class="row spread wrap"><h2>Doanh thu thực nhận · ${money(D.received)} / ${money(D.target)}</h2>
+        <span class="tag">${ratio.toLocaleString('vi-VN',{maximumFractionDigits:1})}%</span></div>
+        <div class="bar"><div style="background:#48af77;width:${ratio}%"></div></div>
+        <div class="row spread wrap"><small>${D.received ? 'Đã có khoản thu · Đánh giá ngân sách phương án D' : 'Phương án C · Không dùng API AI trả phí'} · Chỉ tính khoản thu đã ghi sổ</small>${button(4,'Ghi thu chi')}</div>
+      </section>`;
+    }
+    function opportunities(preview=false) {
+      const projects = preview ? D.projects.slice(0,3) : D.projects;
+      return `<section class="card section">
+        <div class="row spread wrap"><h2>Dự án quốc tế · ${D.projects.length} đề xuất</h2>${preview ? button(8,"Xem dự án") : button(9,"Xem bộ nhớ")}</div>
+        <p class="dim">Nguồn <a href="https://www.freelancer.com" target="_blank" rel="noopener">Freelancer</a> · Làm mới mỗi 2 giờ. Điểm phù hợp không xác nhận uy tín hoặc khả năng thanh toán. Mẫu xử lý bảng tính cần xuất sang CSV trước.</p>
+        ${projects.map(p=>`<div class="item"><div class="flex">
+          <div class="row spread wrap"><b>${esc(p.title)}</b><span class="tag">${p.score} điểm</span></div>
+          <p>${esc(p.budget)} · ${p.fixed?'Trọn gói':'Theo giờ'} · ${p.hours} giờ trước · ${p.bids??'—'} lượt chào giá · ${p.activity} tin cùng nhóm trong 24 giờ</p>
+          <div class="row wrap"><span class="tag">${D.memory[p.kind].name}</span><span class="badge ${p.funded?'':'warn'}">${p.funded?'Có tín hiệu trả trước':'Cần xác minh thanh toán'}</span>
+          ${p.complex?'<span class="tag">Chỉ phù hợp một phần</span>':''}
+          <a href="${esc(p.url)}" target="_blank" rel="noopener">Tin gốc ↗</a></div>
+          ${preview?'':`<details><summary>Đề xuất ${p.language} và sản phẩm mẫu</summary>
+            <pre>${esc(p.draft)}</pre>
+            <p class="dim">Bản nháp chưa gửi. Kiểm tra điều kiện dự thầu, ngôn ngữ, yêu cầu file và mốc thanh toán tại tin gốc.</p>
+            <a href="/kit/${p.kind}">Tải công cụ Python, dữ liệu mẫu và kết quả (.zip) ↓</a>
+            <pre>${esc(D.memory[p.kind].sample)}</pre>
+          </details>`}
+        </div></div>`).join('')||'<p>Chưa có đề xuất phù hợp. Xem trạng thái Global trong Hàng đợi.</p>'}
+      </section>`;
+    }
+    function work() {
+      const names = {pending:'Đang chờ',running:'Đang chạy',retry:'Chờ thử lại',done:'Đã xong',failed:'Thất bại'};
+      return `<section class="card section"><div class="row spread wrap"><h2>Bộ nhớ dịch vụ</h2>
+        <button onclick="act('undo')">Hoàn tác phản hồi</button></div>
+        <p class="dim">Phản hồi thay đổi điểm của cả nhóm dịch vụ ở các lượt sau. Lãi dương đã ghi theo dịch vụ cộng 4 điểm.</p>
+        ${Object.entries(D.memory).map(([k,m])=>`<div class="item wrap"><div class="flex" style="min-width:145px">
+        <b>${m.name} · ${m.weight>0?'+':''}${m.weight} điểm</b><p class="dim">Ưu tiên ${m.good} · Giảm ${m.skip} · Lãi ${money(m.net)}</p>
+        <a href="/kit/${k}">Tải bộ mẫu ↓</a></div>
+        <button onclick="act('outcome',{skill:'${k}',outcome:'good'})">Ưu tiên</button>
+        <button onclick="act('outcome',{skill:'${k}',outcome:'skip'})">Giảm</button></div>`).join('')}
+        </section><section class="card"><h2>Hàng đợi tác vụ</h2><p class="dim">Hiển thị tối đa 40 tác vụ gần nhất · Giờ Việt Nam · Tối đa 3 lần chạy mỗi tác vụ</p>
+        ${D.tasks.map(t=>`<div class="item wrap"><div class="flex" style="min-width:135px"><b>#${t.id} · ${esc(t.agent)}</b><div class="dim">${esc(t.message)}</div>
+        <small>${t.updated||t.created} · Lần ${t.attempt}/3</small></div><span class="badge ${t.status==='done'?'':'warn'}">${names[t.status]}</span></div>`).join('')}</section>`;
+    }
     function overview() {
       const tags = new Map();
       for (const j of D.jobs)
@@ -536,23 +586,23 @@
           if (t) tags.set(t, (tags.get(t) || 0) + 1);
       const top = [...tags].sort((a, b) => b[1] - a[1]).slice(0, 5);
       return (
-        metrics() +
+        metrics() + goal() + opportunities(true) +
         `<div class="cols"><section class="card"><div class="row spread"><h2>Nhu cầu theo kỹ năng</h2>${button(2, "Xem tin")}</div><small>Top 5 nhãn trong ${D.jobs.length} tin từ <a href="https://remoteok.com">Remote OK</a></small>
  ${top.map(([t, n]) => `<div class="bars"><div class="row spread"><b>${esc(t)}</b>${n}</div><div class="bar"><div style="width:${(100 * n) / top[0][1]}%"></div></div></div>`).join("") || "<p>Chưa có dữ liệu</p>"}</section>
  <section class="card"><div class="row spread"><h2>Hoạt động gần đây</h2>${button(5, "Lịch sử")}</div>${historyList(D.log.slice(0, 5))}</section></div>
- <section class="card"><div class="row spread"><h2>Cơ hội ưu tiên</h2>${button(2, "Tất cả")}</div>${D.jobs
-   .filter((j) => j.vote >= 0)
+ <section class="card"><div class="row spread"><h2>Việc làm cần xem xét</h2>${button(2, "Tất cả")}</div>${D.jobs
+   .filter((j) => j.vote >= 0 && !j.blocked && j.score>0)
    .slice(0, 4)
    .map(jobLine)
-   .join("")}</section>`
+   .join("") || '<p class="dim">Chưa có tin qua lọc khớp kỹ năng. Xem Dự án quốc tế để tìm việc theo đầu ra.</p>'}</section>`
       );
     }
     function jobLine(j) {
-      return `<div class="item"><div class="flex"><b>${esc(j.title)}</b><div class="dim">${esc(j.company)} · ${esc(j.location || "Chưa rõ địa bàn")} · ${j.posted}</div></div><span class="tag">${j.score} điểm</span><a href="${esc(j.url)}" target="_blank" rel="noopener">Remote OK ↗</a></div>`;
+      return `<div class="item"><div class="flex"><b>${esc(j.title)}</b><div class="dim">${esc(j.company)} · ${esc(j.location || "Chưa rõ địa bàn")} · ${esc(j.posted)} · ${esc(j.eligibility)}${j.blocked?" · Tạm loại":""}</div></div><span class="tag">${j.score} điểm</span><a href="${esc(j.url)}" target="_blank" rel="noopener">Remote OK ↗</a></div>`;
     }
     function jobs() {
       return (
-        '<div class="grid">' +
+        '<p class="section dim">Remote OK · Tin có ràng buộc địa lý hoặc tín hiệu rủi ro được giữ để xem xét, không tự soạn thư. Mô hình học sau ít nhất 2 đánh giá mỗi loại.</p><div class="grid">' +
         D.jobs
           .slice(0, limit)
           .map(
@@ -560,7 +610,7 @@
               j,
               i,
             ) => `<section class="card">${jobLine(j)}<p class="dim">${esc(j.tags)}</p>
- ${j.draft ? `<details><summary>Thư nháp · ${j.worker}</summary><pre>${esc(j.draft)}</pre></details>` : ""}
+ ${j.draft && !j.blocked ? `<details><summary>Thư nháp · ${j.worker}</summary><pre>${esc(j.draft)}</pre></details>` : ""}
  <div class="row wrap">${[1, -1].map((v) => `<button class="${j.vote == v ? "primary" : ""}" onclick="act('vote',{id:D.jobs[${i}].id,vote:${j.vote == v ? 0 : v}})">${v == 1 ? "Phù hợp" : "Bỏ qua"}</button>`).join("")}</div></section>`,
           )
           .join("") +
@@ -616,6 +666,7 @@
  )
    .map((a) => "<option>" + a + "</option>")
    .join("")}</select></label>
+ <label>Dịch vụ<select name="skill"><option value="">Khác</option>${Object.entries(D.memory).map(([k,m])=>`<option value="${k}">${m.name}</option>`).join('')}</select></label>
  <label>Số tiền (VND)<input type="number" name="amount" min="1" required></label><label style="flex:1;min-width:150px">Nội dung<input name="note" maxlength="200" required></label></div><button class="primary">Ghi sổ</button></form>
  <div class="card">${D.ledger.map((l) => `<div class="item"><div class="flex"><b>${l.agent}</b> · ${esc(l.note)}<br><small>${l.ts}</small></div><b class="${l.amount > 0 ? "plus" : "minus"}">${money(l.amount)}</b></div>`).join("") || "Chưa có giao dịch thực tế."}</div>`
       );
@@ -632,17 +683,17 @@
       return `<form class="card" onsubmit="event.preventDefault();act('settings',Object.fromEntries(new FormData(this))).then(()=>go(1))"><h2>Ưu tiên tìm việc</h2><label>Từ khóa, cách nhau bằng dấu phẩy<input name="skills" required maxlength="300" value="${esc(D.cfg.skills)}"></label><h2>Giả định bán hàng</h2>${["cost", "price", "fee"].map((k, i) => `<label>${["Vốn mỗi đơn (VND)", "Giá bán (VND)", "Phí (%)"][i]}<input type="number" required min="0" name="${k}" value="${D.cfg[k]}"></label>`).join("")}<p>Điểm tin được tính lại khi lưu. Sản phẩm cập nhật sau lượt chạy tiếp theo.</p><button class="primary">Lưu cấu hình</button></form>`;
     }
     function render() {
-      $("nav").innerHTML = pages
+      $("nav").innerHTML = [0,8,9,1,2,3,4,5,6,7]
         .map(
-          (p, i) =>
-            `<button class="${page == i ? "on" : ""}" onclick="go(${i})">${icon(i)}${p}</button>`,
+          (i) =>
+            `<button class="${page == i ? "on" : ""}" onclick="go(${i})">${icon(i===8?12:i===9?13:i)}${pages[i]}</button>`,
         )
         .join("");
       const paused = D.cfg.paused == "1";
       $("header").innerHTML =
-        `<div class="row wrap"><span class="badge ${paused ? "warn" : ""}">${paused ? "Tạm dừng" : D.busy ? "Đang chạy" : "Tự động · 6 giờ/lần"}</span><small>GMT+7 · ${D.day}</small></div><div class="row wrap"><button onclick="act('pause')">${icon(paused ? 8 : 9)}${paused ? "Tiếp tục" : "Tạm dừng"}</button><button class="primary" onclick="act('run')" ${paused || D.busy ? "disabled" : ""}>${icon(8)}Chạy ngay</button>${secured ? '<button onclick="sessionAction(\'/logout\')">Đăng xuất</button>' : ''}</div>`;
+        `<div class="row wrap"><span class="badge ${paused ? "warn" : ""}">${paused ? "Tạm dừng" : D.busy ? "Đang chạy" : "Dự án 2 giờ · Toàn đội 6 giờ"}</span><small>GMT+7 · ${D.day}</small></div><div class="row wrap"><button onclick="act('pause')">${icon(paused ? 8 : 9)}${paused ? "Tiếp tục" : "Tạm dừng"}</button><button class="primary" onclick="act('run')" ${paused || D.busy ? "disabled" : ""}>${icon(8)}Chạy ngay</button>${secured ? '<button onclick="sessionAction(\'/logout\')">Đăng xuất</button>' : ''}</div>`;
       $("#view").innerHTML =
-        `<div class="row spread wrap"><h1>${pages[page]}</h1><small>Lượt gần nhất · ${D.cfg.last || "Chưa có"}</small></div>` +
+        `<div class="row spread wrap"><h1>${pages[page]}</h1><small>Toàn đội · ${D.cfg.last || "Chưa có"}</small></div>` +
         [
           overview,
           team,
@@ -656,6 +707,8 @@
             "</div>",
           reports,
           settings,
+          () => opportunities(),
+          work,
         ][page]();
     }
     load();
@@ -664,7 +717,7 @@
         D &&
         !document.querySelector("details[open]") &&
         ![4, 7].includes(page) &&
-        (D.busy || page === 0)
+        (D.busy || page === 0 || page === 9)
       )
         load();
     }, 4000);

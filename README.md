@@ -1,6 +1,23 @@
 # HIVE · MMO AI Agents
 
-Bản thử nghiệm dành cho một người vận hành trên máy cá nhân. HIVE tìm việc từ [Remote OK](https://remoteok.com), chuẩn bị tài liệu, mô phỏng giao dịch và tổng hợp kết quả. Mọi thao tác nộp đơn, xuất bản, thanh toán và liên hệ đối tác đều do chủ sở hữu thực hiện. Không có cam kết lợi nhuận.
+Bản thử nghiệm dành cho một người vận hành trên máy cá nhân. HIVE tìm dự án trên [Freelancer](https://www.freelancer.com) và việc từ [Remote OK](https://remoteok.com), chuẩn bị tài liệu, mô phỏng giao dịch và tổng hợp kết quả. Mọi thao tác nộp đơn, xuất bản, thanh toán và liên hệ đối tác đều do chủ sở hữu thực hiện. Không có cam kết lợi nhuận.
+
+## Phase 2 · Mục tiêu 1.000.000 đồng doanh thu thực nhận
+
+Phương án C chạy không cần khóa AI trả phí. Dashboard đếm tổng khoản thu dương đã nhập thủ công. Số này chưa trừ hoàn tiền hoặc phí. Ghi đúng tiền khách trả, tránh ghi trùng. Lãi tính riêng bằng tổng thu trừ tổng chi. Khi có thu, dashboard nhắc xem xét phương án D. Cần cấu hình nhà cung cấp, khóa riêng và ngân sách trước khi bật dịch vụ tính phí.
+
+- **Dự án quốc tế** hiển thị tối đa 20 tin Freelancer đang khớp mẫu. Mở từng đề xuất để đọc bản nháp tiếng Anh hoặc Tây Ban Nha và tải ZIP. Chưa có tài khoản đấu thầu hoặc kênh nhận thanh toán tích hợp. Xem lại tin gốc, xác minh khách hàng và mốc thanh toán trước khi chốt. Không coi điểm là xác suất trúng việc.
+- **Hàng đợi** chứa bộ nhớ từng dịch vụ và các tác vụ. Nút ưu tiên hoặc giảm tác động lên cả dịch vụ. Có thể hoàn tác phản hồi mới nhất. Khi ghi sổ, chọn dịch vụ để cập nhật lãi theo nhóm.
+- **Cơ hội** giữ các tin Remote OK để xem lại. Tin bị hạn chế địa lý hoặc có từ khóa rủi ro được tách khỏi các đề xuất tự động. Phân tích văn bản có thể sai. Mô hình Naive Bayes dùng tiêu đề và nhãn sau khi có từ 2 đánh giá tích cực và 2 tiêu cực. Trọng số học tối đa ±5, không bỏ qua điều kiện loại. Từ khóa mặc định cũ được bỏ phần ưu tiên Việt Nam khi khởi tạo hàng đợi.
+- **Lịch chạy** gồm một vòng đầy đủ mỗi 6 giờ và Global mỗi 2 giờ. SQLite giữ trạng thái tác vụ, mỗi worker tối đa một việc đang chờ hoặc xử lý. Worker lỗi thử lại sau 60 và 120 giây, tối đa 3 lần. Khi khởi động lại, việc gián đoạn được xếp lại nếu còn lượt. Một tiến trình điều phối, xử lý tuần tự. Không nhân bản tài khoản hay tiến trình tự trị.
+
+### Phạm vi và bộ lọc
+
+Global truy vấn API công khai của Freelancer cho Excel, CSV và làm sạch dữ liệu. Chỉ xem dự án mở, công khai, có ngân sách, chưa quá hạn và tối đa 7 ngày tuổi. Tăng điểm cho việc trọn gói, mới, cạnh tranh thấp, nhu cầu gần đây trong nhóm và tín hiệu có khoản trả trước. Giảm điểm với việc cần thêm tác vụ ngoài khả năng bộ mẫu. Chặn một số yêu cầu thanh toán ngoài nền tảng, spam, điều kiện phải hiện diện và nội dung không phù hợp. Không chấm uy tín từ quốc tịch. Chưa xác minh lịch sử khách hoặc số dư ký quỹ.
+
+Dữ liệu dự án và đề xuất nằm tạm trong RAM, được thay sau lần tải thành công, ngừng hiển thị sau 6 giờ. Mỗi lần tải dùng tối đa 3 truy vấn, cách nhau giữa hai lượt thành công ít nhất 30 phút. Không ghi các tin này vào SQLite hoặc bộ mẫu. Xem [điều khoản API](https://www.freelancer.com/about/apiterms) trước khi dùng. Dữ liệu Remote OK được xử lý riêng.
+
+Studio tạo ba gói thử nghiệm dùng dữ liệu tổng hợp. Xuất bảng tính sang CSV UTF-8 trước. Làm sạch loại trùng nguyên dòng và cắt khoảng trắng. Đối soát so sánh số lần xuất hiện của từng mã trong hai cột cùng file. Chuyển JSON xử lý mảng đối tượng. Không nhận file khách trên máy chủ. Chỉ chạy bộ mẫu trên bản sao cục bộ và đối chiếu kết quả, không tự gửi cho khách.
 
 ## Khởi động
 
@@ -24,6 +41,8 @@ Mở [dashboard](http://127.0.0.1:8787). Lượt đầu tự chạy khi chưa c�
 
 | Worker | Dữ liệu và giới hạn |
 | --- | --- |
+| Global | Lọc dự án quốc tế và dựng đề xuất theo từng dịch vụ. |
+| Studio | Kiểm thử và đóng gói công cụ Python, đầu vào và đầu ra mẫu. |
 | Scout | Đọc nguồn công khai, loại trùng theo ID. Mỗi từ khóa trùng trong tiêu đề, nhãn hoặc địa bàn cộng 5 điểm. Mỗi nhãn cộng tổng đánh giá ±1 từ các tin có cùng nhãn, giới hạn ±3 mỗi nhãn. |
 | Pitch | Chọn tối đa 12 tin có điểm dương chưa soạn và chưa bị bỏ qua. Chia thành lô 4, tạo tối đa 3 worker song song dùng cùng hàm soạn thảo rồi giải phóng. |
 | Forge | Xuất mã Python tính lãi theo đơn từ hàm đã kiểm thử. |
@@ -32,7 +51,7 @@ Mở [dashboard](http://127.0.0.1:8787). Lượt đầu tự chạy khi chưa c�
 | Orbit | Đọc giá BTC/USD từ Coinbase, bỏ qua dữ liệu quá 15 phút hoặc lặp. Bắt đầu 1.000 USD giả lập, mua tối đa 100 USD lúc đầu hoặc khi giảm trên 2% so với mẫu trước, bán hết khi tăng trên 2%, giả định phí 0,1%. Không kết nối ví. |
 | Shield | Kiểm tra ba quy tắc loại dữ liệu riêng tư khỏi Git. Không quét bên thứ ba. |
 
-Học ở đây là thay đổi điểm theo phản hồi. Nhân bản là dùng lại kỹ năng soạn thảo trong các luồng giới hạn. Hệ thống chưa tự huấn luyện, tự sửa mã hoặc tạo tài khoản.
+Học ở đây dùng phản hồi và lãi đã ghi nhận để xếp hạng. Nhân bản là dùng lại kỹ năng soạn thảo trong các luồng giới hạn. Hệ thống không tự sửa mã hoặc tạo tài khoản.
 
 ### Soạn bằng AI cục bộ
 

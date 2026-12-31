@@ -49,7 +49,7 @@ class Tests(unittest.TestCase):
         change(self.db, dict(action="pause"))
         run(self.db)
         data = snapshot(self.db)
-        self.assertEqual(data["reports"][0]["errors"], 2)
+        self.assertEqual(data["reports"][0]["errors"], 3)
         self.assertEqual(len(data["products"]), 5)
         self.assertTrue(config(self.db)["last"])
 

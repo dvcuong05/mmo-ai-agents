@@ -4,7 +4,7 @@ Chỉ bản Docker production áp dụng đăng nhập. Bản chạy trực ti�
 
 ## Cài đặt
 
-Dùng một thư mục riêng root:root mode 0700 ngoài repo. Các lệnh dưới chạy với quyền root từ thư mục triển khai. Sao chép Dockerfile, .dockerignore, .gitignore, compose.yaml, auth.py, login.html, app.py, engine.py và index.html. Đặt quyền đọc 0644 cho các file ứng dụng được COPY vào image. Cài deploy/activate.py thành ./activate mode 0700. Không đưa dữ liệu thật vào Git.
+Dùng một thư mục riêng root:root mode 0700 ngoài repo. Các lệnh dưới chạy với quyền root từ thư mục triển khai. Sao chép Dockerfile, .dockerignore, .gitignore, compose.yaml, services.py, pipeline.py, auth.py, login.html, app.py, engine.py và index.html. Đặt quyền đọc 0644 cho các file ứng dụng được COPY vào image. Cài deploy/activate.py thành ./activate mode 0700. Không đưa dữ liệu thật vào Git.
 
 ~~~bash
 install -d -m 700 -o 21787 -g 21787 state
@@ -38,5 +38,5 @@ Chạy kiểm thử từ repo sau khi build image.
 
 ~~~bash
 python3 -m unittest
-docker run --rm -i --network none --read-only --memory 256m --tmpfs /tmp hive-local:password python - <deploy/check_auth.py
+docker run --rm -i --network none --read-only --memory 256m --tmpfs /tmp hive-local:phase2 python - <deploy/check_auth.py
 ~~~

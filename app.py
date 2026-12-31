@@ -1,12 +1,14 @@
 import json
 import os
 import threading
+import time
+import pipeline
 from contextlib import closing
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from engine import ROLES, config, connect, event, now, rank, rows, run
+from engine import ROLES, config, connect, event, now, rank, rows, run, recover
 
 gate = None
 if os.getenv("HIVE_MODE") == "production":
@@ -16,34 +18,53 @@ PORT = 8787
 busy = threading.Lock()
 
 
-def trigger():
+def trigger(mode="full"):
     if not busy.acquire(False):
         return
 
     def cycle():
         try:
             with closing(connect()) as db:
-                run(db)
+                run(db, mode)
         finally:
             busy.release()
     threading.Thread(target=cycle, daemon=True).start()
 
 
 def schedule():
+    with closing(connect()) as db:
+        recover(db)
+    cold = True
     while True:
         with closing(connect()) as db:
             cfg = config(db)
-        if cfg["paused"] == "0" and (not cfg["last"] or (
-                datetime.fromisoformat(now()) - datetime.fromisoformat(cfg["last"])
-                ).total_seconds() >= 21600):
-            trigger()
+            due = db.execute("select 1 from tasks where status in ('pending','retry') and ready<=?",
+                             (int(time.time()),)).fetchone()
+            latest = db.execute("select max(created) from tasks where agent='Global'").fetchone()[0]
+        if cfg["paused"] == "0" and not busy.locked():
+            def elapsed(ts):
+                return (datetime.fromisoformat(now()) - datetime.fromisoformat(ts)).total_seconds()
+            if not cfg["last"] or elapsed(cfg["last"]) >= 21600 or not latest:
+                trigger()
+            elif due:
+                trigger("resume")
+            elif cold or elapsed(latest) >= 7200:
+                trigger("market")
+            cold = False
         threading.Event().wait(30)
 
 
 def snapshot(db):
     day = now()[:10]
-    return dict(cfg=config(db), roles=ROLES, busy=busy.locked(), day=day,
-        jobs=rows(db, "select * from jobs order by vote desc,score desc,posted desc"),
+    skills = pipeline.memory(db)
+    received = db.execute("select coalesce(sum(amount),0) from ledger where amount>0").fetchone()[0]
+    return dict(target=pipeline.TARGET, received=received, memory=skills,
+        projects=pipeline.opportunities(skills),
+        tasks=rows(db, "select * from tasks order by status in ('pending','running','retry') desc,id desc limit 40"),
+        cfg=config(db), roles=ROLES, busy=busy.locked(), day=day,
+        jobs=rows(db, """select jobs.*,eligibility,coalesce(blocked,0) blocked from jobs
+                       left join screening on job=jobs.id
+                       order by blocked,vote desc,score desc,posted desc"""),
         products=rows(db, "select * from products order by agent"),
         ledger=rows(db, "select * from ledger order by id desc"),
         log=rows(db, "select * from log order by id desc"),
@@ -61,8 +82,23 @@ def change(db, data):
         amount, agent, note = int(data["amount"]), data["agent"], data["note"].strip()
         if not 0 < abs(amount) <= 10**12 or agent not in ROLES or not 0 < len(note) <= 200:
             raise ValueError
-        db.execute("insert into ledger values(NULL,?,?,?,?)", (now(), agent, amount, note))
+        skill = data.get("skill", "")
+        if skill and skill not in pipeline.OFFERS:
+            raise ValueError
+        entry = db.execute("insert into ledger values(NULL,?,?,?,?)", (now(), agent, amount, note))
+        if skill:
+            db.execute("insert into allocation values(?,?)", (entry.lastrowid, skill))
         event(db, "Boss", f"{agent} · {amount:+,} đ · {note}")
+    elif action == "outcome":
+        skill, outcome = data["skill"], data["outcome"]
+        if skill not in pipeline.OFFERS or outcome not in ("good", "skip"):
+            raise ValueError
+        db.execute("insert into outcomes(ts,skill,outcome) values(?,?,?)", (now(), skill, outcome))
+        label = "Ưu tiên" if outcome == "good" else "Giảm ưu tiên"
+        event(db, "Boss", label + " · " + pipeline.OFFERS[skill][0])
+    elif action == "undo":
+        db.execute("delete from outcomes where id=(select max(id) from outcomes)")
+        event(db, "Boss", "Hoàn tác phản hồi dịch vụ gần nhất")
     elif action == "vote":
         if data["vote"] not in (-1, 0, 1) or not db.execute(
                 "update jobs set vote=? where id=?", (data["vote"], data["id"])).rowcount:
@@ -136,6 +172,20 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(page.encode())
         if self.path == "/":
             return self.reply(Path("index.html").read_text().replace("{{AUTH}}", str(bool(gate)).lower()).encode())
+        if self.path.startswith("/kit/"):
+            if not self.signed_in():
+                return self.reply({}, 401)
+            kind = self.path[5:]
+            if kind not in pipeline.OFFERS:
+                return self.reply({}, 404)
+            raw = pipeline.pack(kind)
+            self.send_response(200)
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Type", "application/zip")
+            self.send_header("Content-Disposition", f'attachment; filename="hive-{kind}.zip"')
+            self.send_header("Content-Length", str(len(raw)))
+            self.end_headers()
+            return self.wfile.write(raw)
         if self.path == "/session":
             return self.reply({}, 200 if self.signed_in() else 401)
         if self.path == "/api":

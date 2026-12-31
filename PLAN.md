@@ -16,3 +16,9 @@ Chọn một dịch vụ dựa trên năng lực đã xác minh của chủ sở
 - Thêm nguồn freelance được phép, kho sản phẩm, báo cáo qua kênh riêng sau khi cấu hình người nhận. Trước khi mở truy cập mạng cần xác thực, TLS, sao lưu thử phục hồi và phân quyền.
 - Với bảo mật chỉ tiếp nhận báo cáo do chủ sở hữu cung cấp để hỗ trợ phân loại, khắc phục và soạn tài liệu công bố có trách nhiệm.
 - Chỉ tăng số bản sao nếu giảm thời gian tồn đọng và giữ được chất lượng. Dừng kênh có chi phí vượt ngân sách. Giữ crypto ở chế độ mô phỏng.
+
+## Cập nhật Phase 2
+
+Đã triển khai hàng đợi, bộ nhớ, mô hình phân loại cục bộ, bảng mục tiêu và đóng gói mẫu. Ưu tiên các đầu việc giao được từ xa trên toàn cầu. Dùng tín hiệu về thanh toán, cạnh tranh và nhu cầu dịch vụ thay vì suy đoán uy tín theo địa bàn. Mục tiêu đầu tiên là 1.000.000 VND tiền thực nhận. Khi có doanh thu, đánh giá phương án D với hạn mức đã xác định.
+
+Việc cần kiểm chứng tiếp theo là chọn dự án có mốc thanh toán được xác nhận, thử dữ liệu đã ẩn danh, thống nhất tiêu chí nghiệm thu rồi theo dõi phản hồi và tiền nhận. Không tính dự toán, ngân sách niêm yết hay tiền mô phỏng vào mục tiêu.

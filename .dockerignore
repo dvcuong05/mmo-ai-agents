@@ -5,3 +5,5 @@
 !.gitignore
 !auth.py
 !login.html
+!pipeline.py
+!services.py
