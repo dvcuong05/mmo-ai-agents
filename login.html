@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Đăng nhập · HIVE</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100svh;display:grid;place-items:center;background:#101928;color:#172438;font:15px/1.5 Arial,sans-serif;padding:18px}
+main{width:min(100%,420px)}.logo{display:flex;justify-content:center;align-items:center;gap:10px;color:white;font-size:24px;font-weight:bold;letter-spacing:4px;margin-bottom:24px}
+form{background:white;padding:clamp(22px,6vw,34px);border-radius:20px}h1{margin:0 0 6px;font-size:25px;letter-spacing:-.7px}
+p{margin:0 0 18px;color:#56657a;font-size:14px}label{display:block;font-weight:600;font-size:14px;margin-top:15px}
+input,button{display:block;width:100%;border:1px solid #ccd3df;border-radius:9px;font:normal 16px Arial;padding:12px;margin-top:5px}
+input:focus{outline:2px solid #6c89ca}button{margin-top:21px;background:#bdf477;border:0;font-weight:bold;color:#14251e;cursor:pointer}
+button:disabled{opacity:.6}#error{color:#ab332d;font-size:14px;margin-top:10px}small{display:block;text-align:center;color:#b5c3da;margin-top:20px}
+</style>
+<main>
+<div class="logo"><svg width="34" height="34" viewBox="0 0 32 32" fill="#c0f66c"><path d="M1 8 9 3v10l7 4 7-4V3l8 5v16l-8 5v-8l-7 4-7-4v8l-8-5Z"/><path d="M11 5l5-3 5 3v6l-5 3-5-3Z"/></svg>HIVE</div>
+<form method="post">
+<h1>Đăng nhập</h1>
+<p>Truy cập bảng điều hành của bạn.</p>
+<label>Email<input name="email" type="email" autocomplete="username" required maxlength="254"></label>
+<div id="activation" hidden><label>Mã dùng một lần<input name="code" autocomplete="off" disabled></label></div>
+<label><span>Mật khẩu</span><input name="password" type="password" autocomplete="current-password" minlength="15" maxlength="128" required></label>
+<div id="repeat" hidden><label>Xác nhận mật khẩu<input name="confirm" type="password" autocomplete="new-password" disabled></label></div>
+<div role="alert" id="error"></div>
+<button>Đăng nhập</button>
+</form>
+<small>HIVE MMO · Khu vực quản trị</small>
+</main>
+<script>
+const setup = {{SETUP}};
+const form = document.querySelector('form'), fields = form.elements;
+const button = document.querySelector('button'), errorBox = document.querySelector('#error');
+if (setup) {
+  document.title = 'Đặt mật khẩu · HIVE';
+  document.querySelector('h1').textContent = 'Đặt mật khẩu';
+  document.querySelector('p').textContent = 'Nhập mã từ SSH trong vòng 15 phút. Chọn mật khẩu từ 15 đến 128 ký tự.';
+  document.querySelector('span').textContent = 'Mật khẩu mới';
+  button.textContent = 'Lưu và đăng nhập';
+  fields.password.autocomplete = 'new-password';
+  for (const input of [fields.code, fields.confirm]) {
+    input.closest('div').hidden = false;
+    input.disabled = false;
+    input.required = true;
+  }
+}
+form.onsubmit = async event => {
+  event.preventDefault();
+  if (setup && fields.password.value !== fields.confirm.value) {
+    errorBox.textContent = 'Mật khẩu xác nhận chưa khớp.';
+    return;
+  }
+  button.disabled = true;
+  try {
+    const r = await fetch(setup ? '/setup' : '/login', {
+      method:'POST',headers:{'Content-Type':'application/json','X-Local':'1'},
+      body:JSON.stringify(Object.fromEntries(new FormData(form)))
+    });
+    if (r.ok) return location.replace('/');
+    errorBox.textContent = r.status === 429 ? 'Vui lòng chờ rồi thử lại.' :
+      setup ? 'Kiểm tra email, mật khẩu và thời hạn của mã.' : 'Email hoặc mật khẩu chưa đúng.';
+  } catch {
+    errorBox.textContent = 'Không thể kết nối. Vui lòng thử lại.';
+  } finally {
+    button.disabled = false;
+  }
+};
+</script>
+</html>

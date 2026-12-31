@@ -9,9 +9,8 @@ from pathlib import Path
 from engine import ROLES, config, connect, event, now, rank, rows, run
 
 gate = None
-if os.getenv("HIVE_ACCESS") == "required":
-    from access_gate import AccessGate
-    gate = AccessGate()
+if os.getenv("HIVE_MODE") == "production":
+    import auth
 
 PORT = 8787
 busy = threading.Lock()
@@ -92,7 +91,7 @@ def change(db, data):
 
 
 class Handler(BaseHTTPRequestHandler):
-    def reply(self, obj, code=200):
+    def reply(self, obj, code=200, token=None):
         html = isinstance(obj, bytes)
         raw = obj if html else json.dumps(obj).encode()
         self.send_response(code)
@@ -105,36 +104,74 @@ class Handler(BaseHTTPRequestHandler):
                          "script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
                          "base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
         self.send_header("Content-Length", str(len(raw)))
+        if gate:
+            self.send_header("Strict-Transport-Security", "max-age=31536000")
+        if token is not None:
+            self.send_header("Set-Cookie", f"{auth.COOKIE}={token}; Path=/; Secure; HttpOnly; "
+                             f"SameSite=Strict; Max-Age={auth.LIFETIME if token else 0}")
         self.end_headers()
         self.wfile.write(raw)
 
-    def allowed(self):
-        if gate is not None:
-            return gate.allows(self.headers, self.command)
-        return self.headers.get("Host") in (f"127.0.0.1:{PORT}", f"localhost:{PORT}")
+    def log_request(self, code="-", size="-"):
+        # Never log URLs, cookies, request bodies or activation codes.
+        if code != 403 and self.path != "/api":
+            self.log_message("Response %s", code)
+
+    def authorize(self):
+        if not gate:
+            return self.headers.get("Host") in (f"127.0.0.1:{PORT}", f"localhost:{PORT}")
+        self.ip = auth.client_ip(self.headers)
+        return self.ip and (self.command != "POST" or
+                            self.headers.get("Origin") == "https://" + auth.HOST)
+
+    def signed_in(self, action=""):
+        return not gate or gate.session(self.headers.get("Cookie", ""), self.ip, action)
 
     def do_GET(self):
-        if not self.allowed():
+        if not self.authorize():
             return self.reply({}, 403)
+        if gate and (self.path == "/setup" or (self.path == "/" and not self.signed_in())):
+            setup = self.path == "/setup" or not gate.initialized()
+            page = Path("login.html").read_text().replace("{{SETUP}}", str(setup).lower())
+            return self.reply(page.encode())
         if self.path == "/":
-            return self.reply(Path("index.html").read_bytes())
+            return self.reply(Path("index.html").read_text().replace("{{AUTH}}", str(bool(gate)).lower()).encode())
+        if self.path == "/session":
+            return self.reply({}, 200 if self.signed_in() else 401)
         if self.path == "/api":
+            if not self.signed_in():
+                return self.reply({}, 401)
             with closing(connect()) as db:
                 db.execute("begin")
                 return self.reply(snapshot(db))
         self.reply({}, 404)
 
     def do_POST(self):
-        if not self.allowed() or self.path != "/api" or self.headers.get("X-Local") != "1":
+        if not self.authorize() or self.headers.get("X-Local") != "1" or (
+                self.headers.get_content_type() != "application/json"):
             return self.reply({}, 403)
         try:
             n = int(self.headers["Content-Length"])
             if not 0 < n <= 4096:
                 raise ValueError
+            data = json.loads(self.rfile.read(n))
+            if not isinstance(data, dict):
+                raise ValueError
+            if gate and self.path in ("/login", "/setup"):
+                if not all(isinstance(v, str) for v in data.values()):
+                    raise ValueError
+                status, token = gate.login(self.ip, data, self.path == "/setup")
+                return self.reply({}, status, token or None)
+            if gate and self.path in ("/logout", "/touch"):
+                logout = self.path == "/logout"
+                valid = self.signed_in("logout" if logout else "touch")
+                return self.reply({}, 200 if valid else 401, "" if logout else None)
+            if self.path != "/api" or not self.signed_in("touch"):
+                return self.reply({}, 401)
             with closing(connect()) as db, db:
-                change(db, json.loads(self.rfile.read(n)))
+                change(db, data)
             self.reply({})
-        except (ValueError, KeyError, TypeError, AttributeError):
+        except (ValueError, KeyError, TypeError, AttributeError, OverflowError, RecursionError):
             self.reply({}, 400)
 
 
@@ -142,6 +179,8 @@ if __name__ == "__main__":
     os.chdir(Path(__file__).parent)
     os.umask(0o077)
     Path("data").mkdir(exist_ok=True)
+    if os.getenv("HIVE_MODE") == "production":
+        gate = auth.production()
     server = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
     threading.Thread(target=schedule, daemon=True).start()
     print(f"http://127.0.0.1:{PORT}", flush=True)

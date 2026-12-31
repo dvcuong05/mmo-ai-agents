@@ -450,9 +450,34 @@
     function avatar(a) {
       return `<span class="avatar" style="background:${["#e1ecff", "#efdcff", "#d3f6e9", "#fff2c7", "#ffe2e5", "#daf0fa", "#fbe5d4", "#e5eaf4"][Object.keys(D.roles).indexOf(a.split(" ")[0])]}">${icon(1)}</span>`;
     }
+    const secured = {{AUTH}};
+    async function request(path, options) {
+      const result = await fetch(path, options);
+      if (secured && result.status === 401) location.replace("/");
+      return result;
+    }
+    async function sessionAction(path) {
+      const result = await request(path, {
+        method: "POST", headers: {"X-Local":"1", "Content-Type":"application/json"}, body:"{}"
+      });
+      if (path === "/logout" && result.ok) location.replace("/");
+    }
+    if (secured) {
+      let lastSent = 0;
+      for (const name of ["pointerdown", "keydown", "scroll"]) {
+        addEventListener(name, event => {
+          if (event.isTrusted && Date.now() - lastSent > 30000) {
+            lastSent = Date.now();
+            sessionAction("/touch");
+          }
+        }, {passive:true});
+      }
+      setInterval(() => request("/session", {method:"GET"}).then(r=>r.body?.cancel()), 60000);
+      addEventListener("pageshow", event => { if (event.persisted) location.reload(); });
+    }
     async function load() {
       try {
-        const r = await fetch("/api");
+        const r = await request("/api");
         if (!r.ok) throw Error();
         D = await r.json();
         render();
@@ -462,7 +487,7 @@
       }
     }
     async function act(action, extra = {}) {
-      const r = await fetch("/api", {
+      const r = await request("/api", {
         method: "POST",
         headers: { "X-Local": "1", "Content-Type": "application/json" },
         body: JSON.stringify({ action, ...extra }),
@@ -615,7 +640,7 @@
         .join("");
       const paused = D.cfg.paused == "1";
       $("header").innerHTML =
-        `<div class="row wrap"><span class="badge ${paused ? "warn" : ""}">${paused ? "Tạm dừng" : D.busy ? "Đang chạy" : "Tự động · 6 giờ/lần"}</span><small>GMT+7 · ${D.day}</small></div><div class="row"><button onclick="act('pause')">${icon(paused ? 8 : 9)}${paused ? "Tiếp tục" : "Tạm dừng"}</button><button class="primary" onclick="act('run')" ${paused || D.busy ? "disabled" : ""}>${icon(8)}Chạy ngay</button></div>`;
+        `<div class="row wrap"><span class="badge ${paused ? "warn" : ""}">${paused ? "Tạm dừng" : D.busy ? "Đang chạy" : "Tự động · 6 giờ/lần"}</span><small>GMT+7 · ${D.day}</small></div><div class="row wrap"><button onclick="act('pause')">${icon(paused ? 8 : 9)}${paused ? "Tiếp tục" : "Tạm dừng"}</button><button class="primary" onclick="act('run')" ${paused || D.busy ? "disabled" : ""}>${icon(8)}Chạy ngay</button>${secured ? '<button onclick="sessionAction(\'/logout\')">Đăng xuất</button>' : ''}</div>`;
       $("#view").innerHTML =
         `<div class="row spread wrap"><h1>${pages[page]}</h1><small>Lượt gần nhất · ${D.cfg.last || "Chưa có"}</small></div>` +
         [

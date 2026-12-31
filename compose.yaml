@@ -13,10 +13,10 @@ services:
   hive:
     <<: *limits
     build: .
-    image: hive-local:access
+    image: hive-local:password
     user: "21787:21787"
     environment:
-      HIVE_ACCESS: required
+      HIVE_MODE: production
     mem_limit: 256m
     cpus: 0.35
     volumes:
