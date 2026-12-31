@@ -1,0 +1,647 @@
+<!doctype html>
+<html lang="vi">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>HIVE · Điều hành agent</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #f5f6f8;
+      color: #192236;
+      font:
+        14px/1.5 Arial,
+        sans-serif;
+    }
+    aside {
+      background: #101928;
+      color: #fff;
+      width: 224px;
+      position: fixed;
+      inset: 0 auto 0 0;
+      padding: 30px 16px;
+      display: flex;
+      flex-direction: column;
+    }
+    .brand,
+    .row,
+    header,
+    button,
+    nav button,
+    .name {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand {
+      font: bold 25px Arial;
+      letter-spacing: 3px;
+      padding-left: 12px;
+      margin-bottom: 50px;
+    }
+    .brand svg {
+      color: #c0f66c;
+      width: 34px;
+      height: 34px;
+    }
+    svg {
+      height: 18px;
+      width: 18px;
+      flex: none;
+    }
+    small,
+    .dim,
+    .ts {
+      color: #69748a;
+      font-size: 13px;
+      font-weight: 400;
+    }
+    aside small {
+      color: #96a4bb;
+    }
+    aside > small {
+      padding: 0 12px;
+      font-size: 10px;
+      letter-spacing: 2px;
+      margin-bottom: 12px;
+    }
+    button,
+    a,
+    input,
+    select {
+      font: inherit;
+    }
+    button,
+    a {
+      cursor: pointer;
+    }
+    button {
+      border: 1px solid #dce1e8;
+      background: white;
+      padding: 9px 14px;
+      border-radius: 9px;
+      color: inherit;
+      font-weight: 600;
+      justify-content: center;
+    }
+    button:hover {
+      filter: brightness(0.93);
+    }
+    nav button {
+      border: none;
+      width: 100%;
+      color: #bac4d4;
+      background: transparent;
+      justify-content: start;
+      padding: 13px;
+      gap: 13px;
+      margin-bottom: 5px;
+      font-weight: 500;
+    }
+    nav button.on,
+    .primary {
+      background: #bdf477;
+      color: #14251e;
+      border-color: transparent;
+      font-weight: bold;
+    }
+    nav button:hover:not(.on) {
+      background: #223044;
+    }
+    .owner {
+      margin-top: auto;
+      border-top: 1px solid #314056;
+      padding: 21px 8px 0;
+    }
+    main {
+      margin-left: 224px;
+      padding: 0 4vw 50px;
+      max-width: 1580px;
+    }
+    header,
+    .spread {
+      justify-content: space-between;
+    }
+    header {
+      padding: 23px 0;
+      border-bottom: 1px solid #dfe3e8;
+      flex-wrap: wrap;
+    }
+    h1 {
+      font-size: 30px;
+      letter-spacing: -1px;
+      margin: 28px 0 20px;
+    }
+    h2 {
+      font-size: 17px;
+      margin: 0;
+    }
+    p {
+      margin: 6px 0;
+    }
+    b {
+      font-weight: 600;
+    }
+    .card {
+      background: white;
+      border: 1px solid #e1e5eb;
+      border-radius: 16px;
+      padding: 22px;
+      min-width: 0;
+      box-shadow: 0 2px 4px #22335503;
+      overflow-wrap: anywhere;
+    }
+    .grid,
+    .metrics,
+    .cols {
+      display: grid;
+      gap: 18px;
+      margin-bottom: 20px;
+    }
+    .metrics {
+      grid-template-columns: repeat(4, 1fr);
+    }
+    .cols {
+      grid-template-columns: 1.25fr 1fr;
+    }
+    .grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .value {
+      font-size: 30px;
+      letter-spacing: -1px;
+      font-weight: bold;
+      margin: 14px 0 5px;
+    }
+    .profit {
+      background: #172438;
+      color: white;
+    }
+    .profit small,
+    .profit .dim {
+      color: #b7c3d7;
+    }
+    .profit .value {
+      color: #c0f66c;
+    }
+    .badge,
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      border-radius: 20px;
+      padding: 5px 10px;
+      background: #e7f7ec;
+      color: #197156;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .badge:before {
+      content: "";
+      background: currentColor;
+      border-radius: 50%;
+      width: 7px;
+      height: 7px;
+    }
+    .warn {
+      background: #ffefda;
+      color: #a45412;
+    }
+    .tag {
+      background: #eff2f7;
+      color: #4f6079;
+    }
+    .item {
+      padding: 14px 0;
+      border-bottom: 1px solid #edf0f4;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .item:last-child {
+      border: none;
+      padding-bottom: 0;
+    }
+    .avatar {
+      width: 37px;
+      height: 37px;
+      display: grid;
+      place-items: center;
+      border-radius: 11px;
+      background: #e2e7ff;
+      color: #455496;
+      flex: none;
+      font-weight: bold;
+    }
+    .avatar svg {
+      width: 23px;
+      height: 23px;
+    }
+    .flex {
+      flex: 1;
+      min-width: 0;
+    }
+    .link,
+    a {
+      color: #34644e;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: bold;
+    }
+    .link {
+      border: 0;
+      padding: 4px;
+    }
+    .link:hover,
+    a:hover {
+      text-decoration: underline;
+    }
+    .bar {
+      background: #eff2f6;
+      border-radius: 6px;
+      height: 10px;
+      margin-top: 7px;
+    }
+    .bar div {
+      height: 100%;
+      border-radius: inherit;
+      background: #8495fb;
+    }
+    .bars {
+      margin: 21px 0;
+    }
+    .bars:first-of-type .bar div {
+      background: #83ca61;
+    }
+    pre {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      font: 14px/1.65 Arial;
+      color: #475571;
+      background: #f5f7fa;
+      padding: 15px;
+      border-radius: 10px;
+    }
+    input,
+    select {
+      width: 100%;
+      border: 1px solid #dce1e8;
+      border-radius: 8px;
+      padding: 10px;
+      background: #fff;
+      color: #132039;
+    }
+    label {
+      display: block;
+      margin: 14px 0;
+    }
+    summary {
+      cursor: pointer;
+      margin: 12px 0;
+      font-weight: bold;
+    }
+    .wrap {
+      flex-wrap: wrap;
+    }
+    .ts {
+      font-size: 12px;
+    }
+    .plus {
+      color: #127b52;
+    }
+    .minus {
+      color: #bd493d;
+    }
+    .section {
+      margin-bottom: 14px;
+    }
+    .error {
+      color: #bd493d;
+    }
+    @media (max-width: 1050px) {
+      .metrics {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .cols,
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    @media (max-width: 760px) {
+      aside {
+        position: static;
+        width: 100%;
+        padding: 14px;
+      }
+      .brand {
+        margin: 0 0 12px;
+      }
+      .owner,
+      aside > small {
+        display: none;
+      }
+      nav {
+        display: flex;
+        overflow: auto;
+      }
+      nav button {
+        white-space: nowrap;
+        margin: 0;
+        padding: 10px;
+      }
+      main {
+        margin: 0;
+      }
+      header {
+        padding: 14px 0;
+      }
+      .card {
+        padding: 15px;
+      }
+      .metrics {
+        gap: 10px;
+      }
+      .value {
+        font-size: 23px;
+      }
+      .item {
+        gap: 8px;
+      }
+      .ts {
+        max-width: 75px;
+      }
+      h1 {
+        font-size: 25px;
+      }
+      .metrics small {
+        font-size: 11px;
+      }
+    }
+  </style>
+  <aside>
+    <div class="brand">
+      <svg viewBox="0 0 32 32" fill="currentColor">
+        <path d="M1 8 9 3v10l7 4 7-4V3l8 5v16l-8 5v-8l-7 4-7-4v8l-8-5Z" />
+        <path d="M11 5l5-3 5 3v6l-5 3-5-3Z" /></svg
+      >HIVE
+    </div>
+    <small>ĐIỀU HÀNH</small>
+    <nav></nav>
+    <div class="owner row">
+      <span class="avatar">B</span>
+      <div>Boss<br /><small>Chủ sở hữu</small></div>
+    </div>
+  </aside>
+  <main>
+    <header></header>
+    <div id="error" class="error"></div>
+    <div id="view"></div>
+  </main>
+  <script>
+    const $ = (s) => document.querySelector(s),
+      esc = (s) =>
+        String(s ?? "")
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;")
+          .replaceAll('"', "&quot;");
+    const pages = [
+      "Tổng quan",
+      "Đội agent",
+      "Cơ hội",
+      "Sản phẩm",
+      "Thu chi",
+      "Lịch sử",
+      "Báo cáo ngày",
+      "Cấu hình",
+    ];
+    const paths = [
+      "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
+      "M5 7h14q2 0 2 2v9q0 2-2 2H5q-2 0-2-2V9q0-2 2-2M12 7V3m-1 0h2M8 12v2m8-2v2M1 12v3m22-3v3",
+      "M3 7h18v13H3zM9 7V4h6v3M3 12q9 5 18 0M12 13v3",
+      "M12 2l10 5v10l-10 5-10-5V7zM2 7l10 5 10-5M12 12v10",
+      "M3 6l15-3v4M3 6v14h18V7H3m18 5h-6v4h6",
+      "M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v6l3 2",
+      "M4 3v18h17M9 16v-5m5 5V4m5 12V8",
+      "M3 6h6m4 0h8M3 12h11m4 0h3M3 18h3m4 0h11M9 4v4h4V4zM14 10v4h4v-4zM6 16v4h4v-4z",
+      "M7 4l12 8-12 8Z",
+      "M8 5v14m8-14v14",
+      "M5 18 18 5M6 5h12v12",
+      "M18 5 5 18M5 6v12h12",
+    ];
+    const icon = (i) =>
+      `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="${paths[i]}"/></svg>`;
+    let D,
+      page = 0,
+      limit = 24;
+    const money = (n) => n.toLocaleString("vi-VN") + " ₫",
+      go = (i) => {
+        page = i;
+        limit = 24;
+        render();
+        scrollTo(0, 0);
+      };
+    const button = (i, s) =>
+      `<button class="link" onclick="go(${i})">${s} →</button>`;
+    function avatar(a) {
+      return `<span class="avatar" style="background:${["#e1ecff", "#efdcff", "#d3f6e9", "#fff2c7", "#ffe2e5", "#daf0fa", "#fbe5d4", "#e5eaf4"][Object.keys(D.roles).indexOf(a.split(" ")[0])]}">${icon(1)}</span>`;
+    }
+    async function load() {
+      try {
+        const r = await fetch("/api");
+        if (!r.ok) throw Error();
+        D = await r.json();
+        render();
+        $("#error").textContent = "";
+      } catch (e) {
+        $("#error").textContent = "Không tải được dữ liệu. Kiểm tra máy chủ.";
+      }
+    }
+    async function act(action, extra = {}) {
+      const r = await fetch("/api", {
+        method: "POST",
+        headers: { "X-Local": "1", "Content-Type": "application/json" },
+        body: JSON.stringify({ action, ...extra }),
+      });
+      if (!r.ok) return alert("Kiểm tra lại dữ liệu nhập.");
+      await load();
+    }
+    function historyList(list) {
+      return (
+        list
+          .map(
+            (l) =>
+              `<div class="item">${avatar(l.agent)}<div class="flex"><b>${esc(l.agent)}</b><div class="${l.ok ? "dim" : "error"}">${esc(l.msg)}</div></div><span class="ts">${l.ts.slice(5, 16)}</span></div>`,
+          )
+          .join("") || "Chưa có hoạt động"
+      );
+    }
+    function metrics() {
+      const income = D.reports.reduce((s, r) => s + r.income, 0),
+        cost = D.reports.reduce((s, r) => s + r.cost, 0);
+      return (
+        '<div class="metrics">' +
+        [
+          ["Tổng thu", money(income), 11, "Đã ghi nhận"],
+          ["Tổng chi", money(cost), 10, "Đã ghi nhận"],
+          ["Lợi nhuận ròng", money(income - cost), 6, "Thu trừ chi · VND"],
+          [
+            "Cơ hội",
+            D.jobs.length,
+            2,
+            D.jobs.filter((j) => j.draft).length + " thư nháp",
+          ],
+        ]
+          .map(
+            ([s, n, i, t], k) =>
+              `<div class="card ${k == 2 ? "profit" : ""}"><div class="row spread dim">${s}${icon(i)}</div><div class="value">${n}</div><small>${t}</small></div>`,
+          )
+          .join("") +
+        "</div>"
+      );
+    }
+    function overview() {
+      const tags = new Map();
+      for (const j of D.jobs)
+        for (const t of new Set(j.tags.split(", ")))
+          if (t) tags.set(t, (tags.get(t) || 0) + 1);
+      const top = [...tags].sort((a, b) => b[1] - a[1]).slice(0, 5);
+      return (
+        metrics() +
+        `<div class="cols"><section class="card"><div class="row spread"><h2>Nhu cầu theo kỹ năng</h2>${button(2, "Xem tin")}</div><small>Top 5 nhãn trong ${D.jobs.length} tin từ <a href="https://remoteok.com">Remote OK</a></small>
+ ${top.map(([t, n]) => `<div class="bars"><div class="row spread"><b>${esc(t)}</b>${n}</div><div class="bar"><div style="width:${(100 * n) / top[0][1]}%"></div></div></div>`).join("") || "<p>Chưa có dữ liệu</p>"}</section>
+ <section class="card"><div class="row spread"><h2>Hoạt động gần đây</h2>${button(5, "Lịch sử")}</div>${historyList(D.log.slice(0, 5))}</section></div>
+ <section class="card"><div class="row spread"><h2>Cơ hội ưu tiên</h2>${button(2, "Tất cả")}</div>${D.jobs
+   .filter((j) => j.vote >= 0)
+   .slice(0, 4)
+   .map(jobLine)
+   .join("")}</section>`
+      );
+    }
+    function jobLine(j) {
+      return `<div class="item"><div class="flex"><b>${esc(j.title)}</b><div class="dim">${esc(j.company)} · ${esc(j.location || "Chưa rõ địa bàn")} · ${j.posted}</div></div><span class="tag">${j.score} điểm</span><a href="${esc(j.url)}" target="_blank" rel="noopener">Remote OK ↗</a></div>`;
+    }
+    function jobs() {
+      return (
+        '<div class="grid">' +
+        D.jobs
+          .slice(0, limit)
+          .map(
+            (
+              j,
+              i,
+            ) => `<section class="card">${jobLine(j)}<p class="dim">${esc(j.tags)}</p>
+ ${j.draft ? `<details><summary>Thư nháp · ${j.worker}</summary><pre>${esc(j.draft)}</pre></details>` : ""}
+ <div class="row wrap">${[1, -1].map((v) => `<button class="${j.vote == v ? "primary" : ""}" onclick="act('vote',{id:D.jobs[${i}].id,vote:${j.vote == v ? 0 : v}})">${v == 1 ? "Phù hợp" : "Bỏ qua"}</button>`).join("")}</div></section>`,
+          )
+          .join("") +
+        "</div>" +
+        more(D.jobs)
+      );
+    }
+    function more(arr) {
+      return arr.length > limit
+        ? '<button onclick="limit+=24;render()">Xem thêm</button>'
+        : arr.length
+          ? ""
+          : "Chưa có dữ liệu";
+    }
+    function team() {
+      return (
+        '<div class="grid">' +
+        Object.entries(D.roles)
+          .map(([a, s]) => {
+            let l = D.log.find((e) => e.agent == a);
+            return `<section class="card"><div class="row">${avatar(a)}<h2>${a}</h2><span class="tag">${s}</span></div><p>${esc(l?.msg || "Chưa chạy")}</p><small>${l?.ts || ""}</small></section>`;
+          })
+          .join("") +
+        "</div>"
+      );
+    }
+    function download(i) {
+      let a = document.createElement("a"),
+        p = D.products[i];
+      a.href = URL.createObjectURL(new Blob([p.body], { type: "text/plain" }));
+      a.download = p.agent == "Forge" ? "margin.py" : p.agent + ".txt";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }
+    function products() {
+      return (
+        '<div class="grid">' +
+        D.products
+          .map(
+            (p, i) =>
+              `<section class="card"><div class="row">${avatar(p.agent)}<h2>${p.agent}</h2><small>${p.ts}</small></div><pre>${esc(p.body)}</pre><button onclick="download(${i})">Tải xuống</button></section>`,
+          )
+          .join("") +
+        "</div>"
+      );
+    }
+    function ledger() {
+      return (
+        metrics() +
+        `<form class="card section" onsubmit="event.preventDefault();const o=Object.fromEntries(new FormData(this));o.amount*=o.sign;act('ledger',o)"><h2>Ghi giao dịch thực tế</h2>
+ <div class="row wrap"><label>Loại<select name="sign"><option value="1">Thu</option><option value="-1">Chi</option></select></label><label>Agent<select name="agent">${Object.keys(
+   D.roles,
+ )
+   .map((a) => "<option>" + a + "</option>")
+   .join("")}</select></label>
+ <label>Số tiền (VND)<input type="number" name="amount" min="1" required></label><label style="flex:1;min-width:150px">Nội dung<input name="note" maxlength="200" required></label></div><button class="primary">Ghi sổ</button></form>
+ <div class="card">${D.ledger.map((l) => `<div class="item"><div class="flex"><b>${l.agent}</b> · ${esc(l.note)}<br><small>${l.ts}</small></div><b class="${l.amount > 0 ? "plus" : "minus"}">${money(l.amount)}</b></div>`).join("") || "Chưa có giao dịch thực tế."}</div>`
+      );
+    }
+    function reports() {
+      return D.reports
+        .map(
+          (r) =>
+            `<section class="card section"><h2>${r.day} · ${r.done} hoạt động thành công · ${r.errors} lỗi</h2><p>Thu ${money(r.income)} · Chi ${money(r.cost)} · <b>Lợi nhuận ${money(r.income - r.cost)}</b></p><details><summary>Chi tiết công việc</summary>${historyList(D.log.filter((l) => l.ts.startsWith(r.day)))}</details></section>`,
+        )
+        .join("");
+    }
+    function settings() {
+      return `<form class="card" onsubmit="event.preventDefault();act('settings',Object.fromEntries(new FormData(this))).then(()=>go(1))"><h2>Ưu tiên tìm việc</h2><label>Từ khóa, cách nhau bằng dấu phẩy<input name="skills" required maxlength="300" value="${esc(D.cfg.skills)}"></label><h2>Giả định bán hàng</h2>${["cost", "price", "fee"].map((k, i) => `<label>${["Vốn mỗi đơn (VND)", "Giá bán (VND)", "Phí (%)"][i]}<input type="number" required min="0" name="${k}" value="${D.cfg[k]}"></label>`).join("")}<p>Điểm tin được tính lại khi lưu. Sản phẩm cập nhật sau lượt chạy tiếp theo.</p><button class="primary">Lưu cấu hình</button></form>`;
+    }
+    function render() {
+      $("nav").innerHTML = pages
+        .map(
+          (p, i) =>
+            `<button class="${page == i ? "on" : ""}" onclick="go(${i})">${icon(i)}${p}</button>`,
+        )
+        .join("");
+      const paused = D.cfg.paused == "1";
+      $("header").innerHTML =
+        `<div class="row wrap"><span class="badge ${paused ? "warn" : ""}">${paused ? "Tạm dừng" : D.busy ? "Đang chạy" : "Tự động · 6 giờ/lần"}</span><small>GMT+7 · ${D.day}</small></div><div class="row"><button onclick="act('pause')">${icon(paused ? 8 : 9)}${paused ? "Tiếp tục" : "Tạm dừng"}</button><button class="primary" onclick="act('run')" ${paused || D.busy ? "disabled" : ""}>${icon(8)}Chạy ngay</button></div>`;
+      $("#view").innerHTML =
+        `<div class="row spread wrap"><h1>${pages[page]}</h1><small>Lượt gần nhất · ${D.cfg.last || "Chưa có"}</small></div>` +
+        [
+          overview,
+          team,
+          jobs,
+          products,
+          ledger,
+          () =>
+            '<div class="card">' +
+            historyList(D.log.slice(0, limit)) +
+            more(D.log) +
+            "</div>",
+          reports,
+          settings,
+        ][page]();
+    }
+    load();
+    setInterval(() => {
+      if (
+        D &&
+        !document.querySelector("details[open]") &&
+        ![4, 7].includes(page) &&
+        (D.busy || page === 0)
+      )
+        load();
+    }, 4000);
+  </script>
+</html>
