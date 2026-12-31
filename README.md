@@ -46,3 +46,5 @@ Mặc định Pitch dùng mẫu. Nếu đã có Ollama chạy trên 127.0.0.1:11
 - Kiểm thử dùng SQLite trong bộ nhớ và nguồn giả lập. Không cần tài khoản hay khóa API.
 
 Xem [kế hoạch và tiêu chí mở rộng](PLAN.md).
+
+Xem [hướng dẫn Docker và Cloudflare Access](deploy/README.md) khi triển khai trên máy chủ riêng.

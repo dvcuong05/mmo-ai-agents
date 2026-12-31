@@ -1,0 +1,49 @@
+name: hive-mmo
+x-limits: &limits
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  pids_limit: 64
+  tmpfs: ["/tmp:rw,noexec,nosuid,nodev,size=16m"]
+  logging:
+    driver: json-file
+    options: {max-size: "5m", max-file: "2"}
+services:
+  hive:
+    <<: *limits
+    build: .
+    image: hive-local:access
+    user: "21787:21787"
+    environment:
+      HIVE_ACCESS: required
+    mem_limit: 256m
+    cpus: 0.35
+    volumes:
+      - ./state:/app/data
+      - ./config:/run/hive:ro
+    healthcheck:
+      test: ["CMD-SHELL", "test \"$$(curl -s --max-time 3 -o /dev/null -w '%{http_code}' http://127.0.0.1:8787/api)\" = 403"]
+      interval: 30s
+      start_period: 5s
+      timeout: 5s
+      retries: 3
+  tunnel:
+    <<: *limits
+    profiles: [edge]
+    image: cloudflare/cloudflared@sha256:1984c699f48667554b8249e4f4953bf3d217ec20a9f6974a3770fb79712087e4
+    user: "21788:21788"
+    mem_limit: 128m
+    cpus: 0.15
+    network_mode: "service:hive"
+    depends_on:
+      hive:
+        condition: service_healthy
+    volumes:
+      - type: bind
+        source: ./secrets/token
+        target: /run/tunnel-token
+        read_only: true
+        bind:
+          create_host_path: false
+    command: ["tunnel", "--no-autoupdate", "run", "--token-file", "/run/tunnel-token"]

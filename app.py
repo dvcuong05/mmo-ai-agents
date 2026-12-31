@@ -8,6 +8,11 @@ from pathlib import Path
 
 from engine import ROLES, config, connect, event, now, rank, rows, run
 
+gate = None
+if os.getenv("HIVE_ACCESS") == "required":
+    from access_gate import AccessGate
+    gate = AccessGate()
+
 PORT = 8787
 busy = threading.Lock()
 
@@ -94,11 +99,18 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", ("text/html" if html else "application/json")+"; charset=utf-8")
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Content-Security-Policy", "default-src 'self'; "
+                         "script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
+                         "base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
         self.send_header("Content-Length", str(len(raw)))
         self.end_headers()
         self.wfile.write(raw)
 
     def allowed(self):
+        if gate is not None:
+            return gate.allows(self.headers, self.command)
         return self.headers.get("Host") in (f"127.0.0.1:{PORT}", f"localhost:{PORT}")
 
     def do_GET(self):
