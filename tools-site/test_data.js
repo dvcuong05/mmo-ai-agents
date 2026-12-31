@@ -1,0 +1,27 @@
+// Run with node test_data.js. Only the local pure functions are loaded.
+const assert = require("node:assert/strict");
+const vm = require("node:vm");
+const fs = require("node:fs");
+const ctx = vm.createContext({});
+vm.runInContext(fs.readFileSync(__dirname + "/public/data.js","utf8"),ctx);
+const {compare,cleanCSV,fromJSON,exportCSV} = ctx;
+const names = ["same","only A","only B","unequal","state"];
+let report = compare("A\n A\nb", "a\nc", true, true, names);
+assert.equal(report.data.length,3);
+assert.equal(report.data[0][3],"unequal");
+const list=Array.from({length:10000},(_,i)=>String(i));
+report=compare(list.join("\n"),list.map(v=>String(+v+500)).join("\n"),true,false,names);
+assert.equal(report.data.length,10500);
+assert.equal(report.data.filter(r=>r[3]==="same").length,9500);
+const csv = cleanCSV('x,y\r\n"1,2","a""b"\n"1,2","a""b"\n2,"ok\nok"',",",true,true);
+assert.equal(csv.removed,1);
+assert.equal(csv.data[0][1],'a"b');
+assert.equal(csv.data[1][1],"ok\nok");
+assert.equal(cleanCSV("x;y\n1; 2",";",true,true).data[0][1],"2");
+assert.throws(()=>cleanCSV("x,y\n1",",",false,false));
+assert.throws(()=>cleanCSV('x,y\n1,"2',",",false,false));
+assert.equal(fromJSON('[{"x":0},{"y":true}]').data[1][1],"true");
+assert.throws(()=>fromJSON('[{"id":123456789012345678}]'));
+assert.throws(()=>fromJSON('[]'));
+assert.equal(exportCSV([['=2+2','-3']]),'"\'=2+2","-3"');
+console.log("Data tools tests passed");

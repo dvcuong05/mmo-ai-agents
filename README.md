@@ -67,3 +67,5 @@ Mặc định Pitch dùng mẫu. Nếu đã có Ollama chạy trên 127.0.0.1:11
 Xem [kế hoạch và tiêu chí mở rộng](PLAN.md).
 
 Xem [hướng dẫn Docker, đăng nhập và Cloudflare Tunnel](deploy/README.md) khi triển khai trên máy chủ riêng.
+
+[Website công cụ công khai](tools-site/README.md) dùng một dự án Docker độc lập. [Kết nối Freelancer qua SSH](deploy/README.md#kết-nối-freelancer-qua-ssh) chỉ dùng cho chủ tài khoản.

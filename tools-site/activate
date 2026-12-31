@@ -1,0 +1,29 @@
+#!/usr/bin/python3
+"""Install a dedicated Cloudflare token without passing secrets to argv."""
+import getpass
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+import warnings
+
+if __name__ == "__main__":
+    if os.geteuid() or not sys.stdin.isatty() or not sys.stdout.isatty():
+        sys.exit("Use an interactive root SSH terminal.")
+    os.chdir(Path(__file__).resolve().parent)
+    os.umask(0o077)
+    warnings.simplefilter("error", getpass.GetPassWarning)
+    token = getpass.getpass("New dedicated kns-tools Tunnel token (hidden): ").strip()
+    if not re.fullmatch(r"[a-zA-Z0-9_+/=-]{80,4096}", token):
+        sys.exit("Invalid format, nothing changed.")
+    Path("secrets").mkdir(exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir="secrets", delete=False, mode="w") as tmp:
+        tmp.write(token)
+        os.fchown(tmp.fileno(), 0, 21802)
+        os.fchmod(tmp.fileno(), 0o440)
+    os.replace(tmp.name, "secrets/token")
+    compose = ["docker", "compose", "-p", "kns-tools", "--profile", "edge"]
+    subprocess.run(compose + ["up", "-d", "--no-build", "--no-deps", "--force-recreate", "tunnel"], check=True)
+    subprocess.run(compose + ["ps"], check=True)

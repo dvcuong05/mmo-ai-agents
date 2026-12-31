@@ -40,3 +40,14 @@ Chạy kiểm thử từ repo sau khi build image.
 python3 -m unittest
 docker run --rm -i --network none --read-only --memory 256m --tmpfs /tmp hive-local:phase2 python - <deploy/check_auth.py
 ~~~
+
+## Kết nối Freelancer qua SSH
+
+Cài deploy/freelancer.py thành ./freelancer, mode 0700, cùng thư mục bản triển khai HIVE có engine.py và pipeline.py. Cần Python 3.11+ và systemd-creds. Không cài trong tools-site. Đọc [hướng dẫn token cá nhân](https://developers.freelancer.com/docs/authentication/personal-access-tokens) trước khi cấp. Chỉ một token cá nhân hoạt động trên mỗi môi trường. Không thay token đang được dịch vụ khác dùng.
+
+1. Đăng nhập [Live Developer Settings](https://accounts.freelancer.com/settings/develop) và tạo Personal Access Token cho chính tài khoản của mình. Nếu có chọn scope, chỉ chọn basic và fln:user_information theo [tài liệu self](https://developers.freelancer.com/docs/users/authenticated-users). Phạm vi thực của PAT có thể rộng hơn thao tác của công cụ.
+2. Chạy ./freelancer connect qua terminal SSH tương tác và dán bí mật tại lời nhắc ẩn. Kiểm tra tên tài khoản trước khi xác nhận y. Script chỉ gọi GET self với jobs=true. Token xác thực thành công được mã hóa bằng khóa host của systemd-creds trong secrets/freelancer.cred. Root trên máy vẫn có thể giải mã. Token không được mount vào HIVE hay Tools.
+3. ./freelancer status kiểm tra lại danh tính và số kỹ năng. ./freelancer match xếp lại các dự án công khai qua bộ lọc HIVE theo các kỹ năng trong hồ sơ, in liên kết ra terminal. Chạy theo yêu cầu, không đồng bộ dashboard. Không ghi lịch sử dự án hoặc thông tin tài khoản vào database.
+4. ./freelancer disconnect xóa bản token trên máy. Thu hồi ở Freelancer để chấm dứt quyền truy cập hoàn toàn. Chạy lại connect khi token hết hạn.
+
+Không tự đấu thầu, nhắn tin hoặc thao tác tài chính. Xem [quy định tích hợp](https://developers.freelancer.com/docs/api-overview/types-of-integrations).
